@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Lịch Dạy Trong Tuần</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=DM+Sans:wght@400;500;600&display=swap');
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    --bg: #F7F5F0;
+    --surface: #FFFFFF;
+    --border: #D8D3C8;
+    --border-strong: #B8B2A5;
+    --text-primary: #1A1A16;
+    --text-secondary: #6B6860;
+    --text-hint: #A8A49C;
+    --today-bg: rgba(160, 210, 175, 0.38);
+    --today-border: #7EC49A;
+    --today-text: #1A4A2A;
+    --accent: #1A1A16;
+    --chip-g-bg: #EEF4E6; --chip-g-border: #B8D090; --chip-g-text: #2E5010;
+    --chip-b-bg: #E6EEF8; --chip-b-border: #9AB4D8; --chip-b-text: #1A3570;
+    --chip-o-bg: #FAF0E2; --chip-o-border: #D8B470; --chip-o-text: #6A3800;
+    --chip-r-bg: #FAE8E6; --chip-r-border: #D8A098; --chip-r-text: #6A1A18;
+    --chip-p-bg: #F0EAF8; --chip-p-border: #C0A0E0; --chip-p-text: #3A1A6A;
+    --chip-t-bg: #E4F6F4; --chip-t-border: #80C8C0; --chip-t-text: #0A4840;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    max-width: 430px;
+    margin: 0 auto;
+    position: relative;
+  }
+
+  /* HEADER */
+  .app-header {
+    background: var(--surface);
+    border-bottom: 2px solid var(--border-strong);
+    padding: 16px 16px 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .app-title { font-family: 'Lora', serif; font-size: 17px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.2px; }
+  .week-label { font-size: 11px; color: var(--text-hint); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .btn-add {
+    background: var(--accent); color: #fff; border: none; border-radius: 8px;
+    padding: 8px 14px; font-size: 12px; font-weight: 600; font-family: 'DM Sans', sans-serif;
+    cursor: pointer; display: flex; align-items: center; gap: 5px; letter-spacing: 0.2px;
+    flex-shrink: 0;
+  }
+  .btn-add:active { opacity: 0.8; transform: scale(0.97); }
+
+  /* MAIN SCROLL AREA */
+  .scroll-area { padding: 12px 14px 100px; display: flex; flex-direction: column; gap: 0; }
+
+  /* DAY ROW */
+  .day-row {
+    background: var(--surface);
+    border: 2.5px solid #7A756A;
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+  .day-row.today {
+    background: var(--today-bg);
+    border-color: var(--today-border);
+    border-width: 2.5px;
+  }
+  .day-header {
+    display: flex; align-items: center;
+    padding: 9px 14px 7px;
+    gap: 8px;
+  }
+  .day-name { font-size: 15px; font-weight: 700; color: var(--text-primary); min-width: 72px; }
+  .day-row.today .day-name { color: var(--today-text); }
+  .today-badge {
+    background: rgba(42, 140, 80, 0.15); color: var(--today-text);
+    font-size: 9px; font-weight: 700; padding: 2px 8px; border-radius: 20px;
+    border: 1px solid rgba(42,140,80,0.3); letter-spacing: 0.5px; margin-left: auto;
+  }
+  .chips-area { display: flex; flex-wrap: wrap; gap: 6px; padding: 9px 14px 11px; }
+  .empty-label { padding: 8px 14px 11px; font-size: 11px; color: var(--text-hint); font-style: italic; }
+
+  /* CHIPS */
+  .chip {
+    border-radius: 8px; padding: 5px 11px;
+    display: flex; align-items: baseline; gap: 6px;
+    cursor: pointer; border: 1.5px solid; transition: opacity 0.15s;
+  }
+  .chip:active { opacity: 0.7; }
+  .chip-time { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .chip-name { font-size: 11.5px; opacity: 0.9; }
+  .chip.c0 { background: var(--chip-g-bg); border-color: var(--chip-g-border); color: var(--chip-g-text); }
+  .chip.c1 { background: var(--chip-b-bg); border-color: var(--chip-b-border); color: var(--chip-b-text); }
+  .chip.c2 { background: var(--chip-o-bg); border-color: var(--chip-o-border); color: var(--chip-o-text); }
+  .chip.c3 { background: var(--chip-r-bg); border-color: var(--chip-r-border); color: var(--chip-r-text); }
+  .chip.c4 { background: var(--chip-p-bg); border-color: var(--chip-p-border); color: var(--chip-p-text); }
+  .chip.c5 { background: var(--chip-t-bg); border-color: var(--chip-t-border); color: var(--chip-t-text); }
+
+  /* BOTTOM NAV */
+  .bottom-nav {
+    position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 100%; max-width: 430px;
+    background: var(--surface); border-top: 2px solid var(--border-strong);
+    display: flex; justify-content: space-around; padding: 10px 0 20px;
+    z-index: 100;
+  }
+  .nav-btn { display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--text-hint); font-size: 10px; font-weight: 500; background: none; border: none; cursor: pointer; padding: 2px 16px; }
+  .nav-btn.active { color: var(--text-primary); }
+  .nav-btn svg { width: 22px; height: 22px; }
+
+  /* MODAL OVERLAY */
+  .overlay {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45);
+    z-index: 200; align-items: flex-end; justify-content: center;
+  }
+  .overlay.open { display: flex; }
+
+  /* MODAL SHEET */
+  .sheet {
+    background: var(--surface); border-radius: 20px 20px 0 0;
+    width: 100%; max-width: 430px; padding: 0 0 32px;
+    max-height: 92vh; overflow-y: auto;
+    animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .sheet-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 12px auto 0; }
+  .sheet-title { font-family: 'Lora', serif; font-size: 16px; font-weight: 700; color: var(--text-primary); padding: 14px 20px 0; }
+  .sheet-body { padding: 16px 20px 0; display: flex; flex-direction: column; gap: 14px; }
+
+  /* FORM FIELDS */
+  .field label { display: block; font-size: 11px; font-weight: 600; color: var(--text-secondary); margin-bottom: 5px; letter-spacing: 0.3px; text-transform: uppercase; }
+  .field input[type=text] {
+    width: 100%; border: 1.5px solid var(--border-strong); border-radius: 10px;
+    padding: 10px 12px; font-size: 14px; font-family: 'DM Sans', sans-serif;
+    color: var(--text-primary); background: var(--bg); outline: none;
+  }
+  .field input[type=text]:focus { border-color: var(--accent); }
+
+  /* DAY PICKER */
+  .day-picker { display: flex; gap: 6px; flex-wrap: wrap; }
+  .day-pill {
+    border: 1.5px solid var(--border-strong); border-radius: 8px;
+    padding: 6px 10px; font-size: 12px; font-weight: 600; color: var(--text-secondary);
+    background: var(--bg); cursor: pointer; user-select: none;
+  }
+  .day-pill.sel { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  /* TIME ROW */
+  .time-row { display: flex; gap: 10px; align-items: center; }
+  .time-row .field { flex: 1; }
+  .time-sep { font-size: 16px; color: var(--text-hint); padding-top: 18px; }
+  select {
+    width: 100%; border: 1.5px solid var(--border-strong); border-radius: 10px;
+    padding: 10px 12px; font-size: 14px; font-family: 'DM Sans', sans-serif;
+    color: var(--text-primary); background: var(--bg); outline: none; appearance: none;
+  }
+  select:focus { border-color: var(--accent); }
+
+  /* BUTTONS */
+  .btn-row { display: flex; gap: 10px; padding: 18px 20px 0; }
+  .btn-primary {
+    flex: 1; background: var(--accent); color: #fff; border: none; border-radius: 10px;
+    padding: 12px; font-size: 14px; font-weight: 600; font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+  }
+  .btn-primary:active { opacity: 0.85; }
+  .btn-secondary {
+    flex: 1; background: transparent; color: var(--text-secondary); border: 1.5px solid var(--border-strong); border-radius: 10px;
+    padding: 12px; font-size: 14px; font-weight: 600; font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+  }
+
+  /* DETAIL SHEET */
+  .detail-header { padding: 16px 20px 0; }
+  .detail-class-name { font-family: 'Lora', serif; font-size: 20px; font-weight: 700; color: var(--text-primary); }
+  .detail-section { padding: 14px 20px 0; }
+  .detail-label { font-size: 11px; font-weight: 600; color: var(--text-hint); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 8px; }
+  .detail-schedule-row {
+    display: flex; justify-content: space-between; align-items: center;
+    border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 14px;
+    margin-bottom: 6px; background: var(--bg);
+  }
+  .detail-day { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+  .detail-time { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+  .btn-danger {
+    flex: 1; background: transparent; color: #B03020; border: 1.5px solid #D8A090; border-radius: 10px;
+    padding: 12px; font-size: 14px; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer;
+  }
+
+  /* BACKUP SHEET */
+  .backup-section { padding: 14px 20px 0; }
+  .backup-btn {
+    width: 100%; display: flex; align-items: center; gap: 12px;
+    border: 1.5px solid var(--border-strong); border-radius: 12px; padding: 14px 16px;
+    background: var(--bg); cursor: pointer; font-family: 'DM Sans', sans-serif; margin-bottom: 10px;
+  }
+  .backup-btn:active { opacity: 0.75; }
+  .backup-icon { font-size: 22px; }
+  .backup-info { text-align: left; }
+  .backup-title { font-size: 14px; font-weight: 600; color: var(--text-primary); }
+  .backup-desc { font-size: 11px; color: var(--text-secondary); margin-top: 1px; }
+  .toast {
+    position: fixed; bottom: 90px; left: 50%; transform: translateX(-50%);
+    background: #1A1A16; color: #fff; border-radius: 20px; padding: 9px 18px;
+    font-size: 13px; font-weight: 500; z-index: 500; opacity: 0;
+    transition: opacity 0.3s; pointer-events: none; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="app-header">
+  <div class="header-top">
+    <div>
+      <div class="app-title">Lịch Dạy Trong Tuần</div>
+      <div class="week-label" id="weekLabel"></div>
+    </div>
+    <button class="btn-add" onclick="openAdd()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Thêm lớp
+    </button>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="scroll-area" id="mainSchedule"></div>
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="nav-btn active" onclick="showTab('schedule',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+    Lịch dạy
+  </button>
+  <button class="nav-btn" onclick="showTab('backup',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="8 17 12 21 16 17"/><line x1="12" y1="12" x2="12" y2="21"/><path d="M20.88 18.09A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.29"/></svg>
+    Sao lưu
+  </button>
+</div>
+
+<!-- ADD/EDIT MODAL -->
+<div class="overlay" id="overlayAdd" onclick="closeAdd(event)">
+  <div class="sheet" onclick="e=>e.stopPropagation()">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="modalTitle">Thêm lớp mới</div>
+    <div class="sheet-body">
+      <div class="field">
+        <label>Tên lớp học</label>
+        <input type="text" id="inputName" placeholder="VD: Lớp 12A1" />
+      </div>
+      <div class="field">
+        <label>Ngày dạy trong tuần</label>
+        <div class="day-picker" id="dayPicker">
+          <div class="day-pill" data-d="1" onclick="toggleDay(this)">Thứ 2</div>
+          <div class="day-pill" data-d="2" onclick="toggleDay(this)">Thứ 3</div>
+          <div class="day-pill" data-d="3" onclick="toggleDay(this)">Thứ 4</div>
+          <div class="day-pill" data-d="4" onclick="toggleDay(this)">Thứ 5</div>
+          <div class="day-pill" data-d="5" onclick="toggleDay(this)">Thứ 6</div>
+          <div class="day-pill" data-d="6" onclick="toggleDay(this)">Thứ 7</div>
+          <div class="day-pill" data-d="0" onclick="toggleDay(this)">CN</div>
+        </div>
+      </div>
+      <div class="field">
+        <label>Giờ dạy</label>
+        <div class="time-row">
+          <div class="field">
+            <label style="text-transform:none;letter-spacing:0;font-size:10px;">Từ</label>
+            <select id="timeStart"></select>
+          </div>
+          <div class="time-sep">→</div>
+          <div class="field">
+            <label style="text-transform:none;letter-spacing:0;font-size:10px;">Đến</label>
+            <select id="timeEnd"></select>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="closeAdd()">Huỷ</button>
+      <button class="btn-primary" onclick="saveClass()" id="btnSave">Lưu lớp</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="overlay" id="overlayDetail" onclick="closeDetail(event)">
+  <div class="sheet" onclick="e=>e.stopPropagation()">
+    <div class="sheet-handle"></div>
+    <div class="detail-header">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div class="detail-class-name" id="detailName"></div>
+        <button onclick="closeDetail()" style="background:none;border:none;cursor:pointer;padding:4px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#999" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="detail-section">
+      <div class="detail-label">Lịch dạy</div>
+      <div id="detailSchedule"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn-danger" onclick="deleteClass()">Xoá lớp</button>
+      <button class="btn-primary" onclick="editClass()">Chỉnh sửa</button>
+    </div>
+  </div>
+</div>
+
+<!-- BACKUP OVERLAY -->
+<div class="overlay" id="overlayBackup" onclick="closeBackup(event)">
+  <div class="sheet" onclick="e=>e.stopPropagation()">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Sao lưu & Phục hồi</div>
+    <div class="backup-section">
+      <button class="backup-btn" onclick="doExport()">
+        <span class="backup-icon">📤</span>
+        <div class="backup-info">
+          <div class="backup-title">Xuất dữ liệu</div>
+          <div class="backup-desc">Tải file sao lưu về máy để chuyển sang thiết bị khác</div>
+        </div>
+      </button>
+      <label class="backup-btn" style="cursor:pointer;">
+        <span class="backup-icon">📥</span>
+        <div class="backup-info">
+          <div class="backup-title">Nhập dữ liệu</div>
+          <div class="backup-desc">Chọn file sao lưu để phục hồi lịch dạy</div>
+        </div>
+        <input type="file" accept=".json" style="display:none" onchange="doImport(event)">
+      </label>
+    </div>
+    <div class="btn-row">
+      <button class="btn-secondary" onclick="closeBackup()">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DAY_NAMES = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
+const DAY_ORDER = [1,2,3,4,5,6,0]; // Mon first
+const COLORS = ['c0','c1','c2','c3','c4','c5'];
+
+let classes = JSON.parse(localStorage.getItem('lichday_classes') || '[]');
+let editingId = null;
+let detailId = null;
+
+function save() { localStorage.setItem('lichday_classes', JSON.stringify(classes)); }
+
+function getWeekLabel() {
+  const now = new Date();
+  const day = now.getDay();
+  const mon = new Date(now); mon.setDate(now.getDate() - (day === 0 ? 6 : day - 1));
+  const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+  const fmt = d => d.getDate().toString().padStart(2,'0') + '/' + (d.getMonth()+1).toString().padStart(2,'0');
+  return fmt(mon) + ' – ' + fmt(sun) + '/' + sun.getFullYear();
+}
+
+function fmtTime(h) { return h.toString().padStart(2,'0') + ':00'; }
+
+function initTimeSelects() {
+  const hours = [];
+  for(let h=5; h<=22; h++) hours.push(h);
+  ['timeStart','timeEnd'].forEach((id,i) => {
+    const sel = document.getElementById(id);
+    sel.innerHTML = '';
+    hours.forEach(h => {
+      const o = document.createElement('option');
+      o.value = h; o.textContent = fmtTime(h);
+      sel.appendChild(o);
+    });
+    sel.value = i === 0 ? 7 : 8;
+  });
+}
+
+function renderMain() {
+  const container = document.getElementById('mainSchedule');
+  const todayDow = new Date().getDay();
+  let html = '';
+  DAY_ORDER.forEach(dow => {
+    const isToday = dow === todayDow;
+    const dayClasses = classes
+      .filter(c => c.days.includes(dow))
+      .sort((a,b) => a.start - b.start);
+    const chipsHtml = dayClasses.length === 0
+      ? '<div class="empty-label">Không có lớp</div>'
+      : '<div class="chips-area">' + dayClasses.map(c =>
+          `<div class="chip ${COLORS[c.color % 6]}" onclick="openDetail('${c.id}')">
+            <span class="chip-time">${fmtTime(c.start)}–${fmtTime(c.end)}</span>
+            <span class="chip-name">${c.name}</span>
+          </div>`
+        ).join('') + '</div>';
+    html += `
+      <div class="day-row${isToday?' today':''}">
+        <div class="day-header">
+          <span class="day-name">${DAY_NAMES[dow]}</span>
+          ${isToday ? '<span class="today-badge">HÔM NAY</span>' : ''}
+        </div>
+        ${chipsHtml}
+      </div>`;
+  });
+  container.innerHTML = html;
+  document.getElementById('weekLabel').textContent = getWeekLabel();
+}
+
+// ADD / EDIT
+function openAdd() {
+  editingId = null;
+  document.getElementById('modalTitle').textContent = 'Thêm lớp mới';
+  document.getElementById('btnSave').textContent = 'Lưu lớp';
+  document.getElementById('inputName').value = '';
+  document.querySelectorAll('.day-pill').forEach(p => p.classList.remove('sel'));
+  initTimeSelects();
+  document.getElementById('overlayAdd').classList.add('open');
+  setTimeout(() => document.getElementById('inputName').focus(), 300);
+}
+
+function closeAdd(e) {
+  if(e && e.target !== document.getElementById('overlayAdd')) return;
+  document.getElementById('overlayAdd').classList.remove('open');
+}
+
+function toggleDay(el) { el.classList.toggle('sel'); }
+
+function saveClass() {
+  const name = document.getElementById('inputName').value.trim();
+  if(!name) { showToast('Vui lòng nhập tên lớp'); return; }
+  const days = [...document.querySelectorAll('.day-pill.sel')].map(p => parseInt(p.dataset.d));
+  if(!days.length) { showToast('Chọn ít nhất một ngày'); return; }
+  const start = parseInt(document.getElementById('timeStart').value);
+  const end = parseInt(document.getElementById('timeEnd').value);
+  if(end <= start) { showToast('Giờ kết thúc phải sau giờ bắt đầu'); return; }
+
+  if(editingId) {
+    const idx = classes.findIndex(c => c.id === editingId);
+    if(idx >= 0) { classes[idx] = {...classes[idx], name, days, start, end}; }
+  } else {
+    const color = classes.length;
+    classes.push({ id: Date.now().toString(), name, days, start, end, color });
+  }
+  save(); renderMain();
+  document.getElementById('overlayAdd').classList.remove('open');
+  showToast(editingId ? 'Đã cập nhật lớp học' : 'Đã thêm lớp học');
+}
+
+// DETAIL
+function openDetail(id) {
+  detailId = id;
+  const c = classes.find(x => x.id === id);
+  if(!c) return;
+  document.getElementById('detailName').textContent = c.name;
+  const schedHtml = c.days.slice().sort((a,b)=> DAY_ORDER.indexOf(a)-DAY_ORDER.indexOf(b)).map(d =>
+    `<div class="detail-schedule-row">
+      <span class="detail-day">${DAY_NAMES[d]}</span>
+      <span class="detail-time">${fmtTime(c.start)} – ${fmtTime(c.end)}</span>
+    </div>`
+  ).join('');
+  document.getElementById('detailSchedule').innerHTML = schedHtml;
+  document.getElementById('overlayDetail').classList.add('open');
+}
+
+function closeDetail(e) {
+  if(e && e.target !== document.getElementById('overlayDetail')) return;
+  document.getElementById('overlayDetail').classList.remove('open');
+}
+
+function deleteClass() {
+  if(!confirm('Xoá lớp này?')) return;
+  classes = classes.filter(c => c.id !== detailId);
+  save(); renderMain();
+  document.getElementById('overlayDetail').classList.remove('open');
+  showToast('Đã xoá lớp học');
+}
+
+function editClass() {
+  const c = classes.find(x => x.id === detailId);
+  if(!c) return;
+  document.getElementById('overlayDetail').classList.remove('open');
+  editingId = c.id;
+  document.getElementById('modalTitle').textContent = 'Chỉnh sửa lớp';
+  document.getElementById('btnSave').textContent = 'Cập nhật';
+  document.getElementById('inputName').value = c.name;
+  initTimeSelects();
+  document.getElementById('timeStart').value = c.start;
+  document.getElementById('timeEnd').value = c.end;
+  document.querySelectorAll('.day-pill').forEach(p => {
+    p.classList.toggle('sel', c.days.includes(parseInt(p.dataset.d)));
+  });
+  document.getElementById('overlayAdd').classList.add('open');
+}
+
+// BACKUP
+function showTab(tab, btn) {
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if(tab === 'backup') {
+    document.getElementById('overlayBackup').classList.add('open');
+  }
+}
+
+function closeBackup(e) {
+  if(e && e.target !== document.getElementById('overlayBackup')) return;
+  document.getElementById('overlayBackup').classList.remove('open');
+  document.querySelectorAll('.nav-btn').forEach((b,i) => b.classList.toggle('active', i===0));
+}
+
+function doExport() {
+  const blob = new Blob([JSON.stringify({v:1, classes}, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'lichday_backup_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  showToast('Đã xuất file sao lưu');
+}
+
+function doImport(e) {
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if(data.classes && Array.isArray(data.classes)) {
+        classes = data.classes;
+        save(); renderMain();
+        closeBackup();
+        showToast('Phục hồi dữ liệu thành công');
+      } else { showToast('File không hợp lệ'); }
+    } catch { showToast('Lỗi đọc file'); }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// INIT
+initTimeSelects();
+renderMain();
+</script>
+</body>
+</html>
